@@ -638,7 +638,7 @@ git commit -m "feat: 物理计算核心模块（含 node:test 单元测试）"
     trackGroup.add(marker);
 
     centerLabel.position.set(0, 6, 0);
-    setLabelScale(centerLabel, 26);
+    setLabelScale(centerLabel, 6 / centerLabel.userData.aspect);
     trackGroup.add(centerLabel);
   }
 
