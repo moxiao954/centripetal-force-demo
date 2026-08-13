@@ -438,7 +438,8 @@
     els.playBtn.textContent = '暂停';
     syncSliders();
     refreshValueLabels();
-    setRadius(state.radiusM);
+    buildTrack(state.radiusM);
+    fitCameraToRadius(state.radiusM);
   });
 
   els.scaleSel.addEventListener('change', function () {
