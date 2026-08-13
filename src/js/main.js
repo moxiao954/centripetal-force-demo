@@ -320,9 +320,9 @@
     // 向心力：指向圆心（红色）
     forceArrow.position.copy(_vBase);
     forceArrow.setDirection(_vTmp.copy(_vRad).multiplyScalar(-1));
-    var fLen = Math.max(P.arrowLength(p.force, LIMITS.F_MIN, LIMITS.F_MAX, maxLen), 1.5);
+    var fLen = Math.max(P.arrowLength(p.force, LIMITS.F_MIN, LIMITS.F_MAX, maxLen), maxLen * 0.15);
     forceArrow.setLength(fLen, fLen * 0.32, fLen * 0.12);
-    forceLabel.position.copy(_vTmp.copy(_vRad).multiplyScalar(-fLen + 4)).add(_vBase);
+    forceLabel.position.copy(_vTmp.copy(_vRad).multiplyScalar(-(fLen + 4))).add(_vBase);
     forceLabel.position.y = ARROW_H + 5;
     setLabelScale(forceLabel, labelW);
     setLabelText(forceLabel, '向心力 F = ' + P.formatForce(p.force));
@@ -330,7 +330,7 @@
     // 速度：沿切线（蓝色）
     velArrow.position.copy(_vBase);
     velArrow.setDirection(_vTan);
-    var vLen = Math.max(P.arrowLength(p.vMs, LIMITS.V_MIN, LIMITS.V_MAX, maxLen), 1.5);
+    var vLen = Math.max(P.arrowLength(p.vMs, LIMITS.V_MIN, LIMITS.V_MAX, maxLen), maxLen * 0.15);
     velArrow.setLength(vLen, vLen * 0.32, vLen * 0.12);
     velLabel.position.copy(_vTmp.copy(_vTan).multiplyScalar(vLen + 4)).add(_vBase);
     velLabel.position.y = ARROW_H + 5;
