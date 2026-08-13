@@ -3,6 +3,34 @@
   'use strict';
   var P = window.Physics;
 
+  /* ================= 状态与物理 ================= */
+  var state = {
+    speedKmh: 72,
+    radiusM: 200,
+    massT: 100,
+    playing: true,
+    scaleMode: 'auto', // 'auto' | '1' | '5' | '20'
+    theta: Math.PI / 4,
+  };
+
+  function physics() {
+    var vMs = P.kmhToMs(state.speedKmh);
+    var rM = state.radiusM;
+    var mKg = P.tToKg(state.massT);
+    return {
+      vMs: vMs, rM: rM, mKg: mKg,
+      omega: P.omega(vMs, rM),
+      accel: P.centripetalAccel(vMs, rM),
+      force: P.centripetalForce(vMs, rM, mKg),
+      period: P.period(vMs, rM),
+    };
+  }
+
+  function effectiveScale() {
+    if (state.scaleMode === 'auto') return P.autoTimeScale(physics().period);
+    return Number(state.scaleMode);
+  }
+
   /* ================= 渲染基础 ================= */
   var container = document.getElementById('scene');
   var renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -142,6 +170,118 @@
     trackGroup.add(centerLabel);
   }
 
+  /* ================= 火车 ================= */
+  var trainGroup = new THREE.Group();
+  var carriageGroup = new THREE.Group();
+  scene.add(trainGroup);
+  scene.add(carriageGroup);
+
+  var RAIL_TOP = 0.44; // 钢轨顶面高度（米）
+  var wheels = [];          // { spin: Group, radius: number }
+  var carriageWheels = [];
+  var CARRIAGE_ARC_OFFSET = 8.5; // 车厢中心与车头中心沿轨道的弧长（米）
+
+  function buildTrain() {
+    var dark = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.6, flatShading: true });
+    var body = new THREE.MeshStandardMaterial({ color: 0x3a352f, roughness: 0.65, flatShading: true });
+    var red = new THREE.MeshStandardMaterial({ color: 0x8c2f2f, roughness: 0.5, flatShading: true });
+    var brass = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.35, flatShading: true });
+    var steel = new THREE.MeshStandardMaterial({ color: 0x555a60, metalness: 0.8, roughness: 0.4, flatShading: true });
+
+    function makeWheelPair(parent, list, z, radius) {
+      var spin = new THREE.Group();
+      spin.position.set(0, radius, z);
+      [-1.05, 1.05].forEach(function (x) {
+        var wheel = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.3, 14), steel);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.x = x;
+        spin.add(wheel);
+      });
+      parent.add(spin);
+      list.push({ spin: spin, radius: radius });
+    }
+
+    // 机车（车头朝 +Z）
+    var superGroup = new THREE.Group();
+    superGroup.position.y = RAIL_TOP;
+    trainGroup.add(superGroup);
+
+    var boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 5.2, 12), dark);
+    boiler.rotation.x = Math.PI / 2;
+    boiler.position.set(0, 1.9, 1.2);
+    superGroup.add(boiler);
+
+    var front = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.35, 12), brass);
+    front.rotation.x = Math.PI / 2;
+    front.position.set(0, 1.9, 3.95);
+    superGroup.add(front);
+
+    var chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.35, 10), body);
+    chimney.position.set(0, 3.05, 2.9);
+    superGroup.add(chimney);
+
+    var cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 2.2), dark);
+    cab.position.set(0, 2.4, -1.5);
+    superGroup.add(cab);
+
+    var roof = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.28, 2.5), red);
+    roof.position.set(0, 3.8, -1.5);
+    superGroup.add(roof);
+
+    var chassis = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.5, 8.4), body);
+    chassis.position.set(0, 0.85, 0.6);
+    superGroup.add(chassis);
+
+    makeWheelPair(superGroup, wheels, 2.4, 0.7);   // 前导轮
+    makeWheelPair(superGroup, wheels, 0.4, 1.15);  // 驱动轮
+    makeWheelPair(superGroup, wheels, -1.3, 1.15);
+
+    // 车厢（车头后方，沿同一圆周）
+    var cSuper = new THREE.Group();
+    cSuper.position.y = RAIL_TOP;
+    carriageGroup.add(cSuper);
+
+    var cBody = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.3, 5.6), red);
+    cBody.position.set(0, 2.5, 0);
+    cSuper.add(cBody);
+    var cRoof = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.3, 6.0), body);
+    cRoof.position.set(0, 3.8, 0);
+    cSuper.add(cRoof);
+    var cChassis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 6.4), dark);
+    cChassis.position.set(0, 0.9, 0);
+    cSuper.add(cChassis);
+    makeWheelPair(cSuper, carriageWheels, 2.0, 0.55);
+    makeWheelPair(cSuper, carriageWheels, -2.0, 0.55);
+  }
+
+  function placeOnTrack(obj, theta, rM) {
+    obj.position.set(Math.cos(theta) * rM, 0, Math.sin(theta) * rM);
+    obj.rotation.y = -theta;
+  }
+
+  function rollWheels(list, arcMeters) {
+    list.forEach(function (w) { w.spin.rotation.x -= arcMeters / w.radius; });
+  }
+
+  var lastTheta = state.theta;
+
+  function updateSim(dt) {
+    var p = physics();
+    if (state.playing) {
+      state.theta += p.omega * dt * effectiveScale();
+    }
+    var theta = state.theta;
+    if (state.playing) {
+      var arc = (theta - lastTheta) * p.rM;
+      rollWheels(wheels, arc);
+      rollWheels(carriageWheels, arc);
+    }
+    lastTheta = theta;
+    placeOnTrack(trainGroup, theta, p.rM);
+    placeOnTrack(carriageGroup, theta - CARRIAGE_ARC_OFFSET / p.rM, p.rM);
+    return { p: p, theta: theta };
+  }
+
   /* ================= 视角控制（拖动旋转 / 滚轮缩放） ================= */
   var dragging = false;
   var lastX = 0, lastY = 0;
@@ -171,11 +311,13 @@
     requestAnimationFrame(animate);
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    updateSim(dt);
     renderer.render(scene, camera);
   }
 
   /* ================= 启动 ================= */
-  buildTrack(200);
-  fitCameraToRadius(200);
+  buildTrack(state.radiusM);
+  fitCameraToRadius(state.radiusM);
+  buildTrain();
   requestAnimationFrame(animate);
 })();
