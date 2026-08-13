@@ -172,7 +172,7 @@
     trackGroup.add(marker);
 
     centerLabel.position.set(0, 6, 0);
-    setLabelScale(centerLabel, 26);
+    setLabelScale(centerLabel, 6 / centerLabel.userData.aspect);
     trackGroup.add(centerLabel);
   }
 
