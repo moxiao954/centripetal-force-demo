@@ -1154,7 +1154,8 @@ git commit -m "feat: 向心力/速度箭头与实时标签"
     els.playBtn.textContent = '暂停';
     syncSliders();
     refreshValueLabels();
-    setRadius(state.radiusM);
+    buildTrack(state.radiusM);
+    fitCameraToRadius(state.radiusM);
   });
 
   els.scaleSel.addEventListener('change', function () {
@@ -1223,7 +1224,7 @@ git commit -m "feat: 向心力/速度箭头与实时标签"
 | v (km/h) | r (m) | m (t) | a 面板 | F 面板 | T 面板 |
 |---|---|---|---|---|---|
 | 30 | 1000 | 50 | 0.07 m/s² (0.0 g) | 3.47 kN | 754 s |
-| 360 | 50 | 2000 | 200.00 m/s² (20.4 g) | 400,000 kN | 0.873 s |
+| 360 | 50 | 2000 | 200.00 m/s² (20.4 g) | 400,000 kN | 3.14 s |
 
 9. 控制台无错误。
 
