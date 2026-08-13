@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>向心力演示 · 火车轨道</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="scene"></div>
+  <div id="panel">
+    <h1>向心力演示 · 火车轨道</h1>
+
+    <div class="control">
+      <label for="speed">速度 v <span id="speedVal">72 km/h</span></label>
+      <input type="range" id="speed" min="30" max="360" step="5" value="72">
+    </div>
+    <div class="control">
+      <label for="radius">轨道半径 r <span id="radiusVal">200 m</span></label>
+      <input type="range" id="radius" min="50" max="1000" step="10" value="200">
+    </div>
+    <div class="control">
+      <label for="mass">列车质量 m <span id="massVal">100 t</span></label>
+      <input type="range" id="mass" min="50" max="2000" step="10" value="100">
+    </div>
+
+    <div class="buttons">
+      <button id="playBtn">暂停</button>
+      <button id="resetBtn">重置</button>
+      <label for="scaleSel">动画倍速
+        <select id="scaleSel">
+          <option value="auto" selected>自动</option>
+          <option value="1">1×</option>
+          <option value="5">5×</option>
+          <option value="20">20×</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="formulas">
+      <p>向心加速度 a = v²/r = <span class="big" id="aVal">–</span></p>
+      <p>向心力 F = mv²/r = <span class="big" id="fVal">–</span></p>
+      <p>周期 T = 2πr/v = <span id="tVal">–</span></p>
+      <p class="hint" id="scaleHint"></p>
+    </div>
+  </div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
