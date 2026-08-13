@@ -361,6 +361,90 @@
     applyCamera();
   }, { passive: false });
 
+  /* ================= 控制面板 ================= */
+  var els = {
+    speed: document.getElementById('speed'),
+    radius: document.getElementById('radius'),
+    mass: document.getElementById('mass'),
+    speedVal: document.getElementById('speedVal'),
+    radiusVal: document.getElementById('radiusVal'),
+    massVal: document.getElementById('massVal'),
+    playBtn: document.getElementById('playBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    scaleSel: document.getElementById('scaleSel'),
+    aVal: document.getElementById('aVal'),
+    fVal: document.getElementById('fVal'),
+    tVal: document.getElementById('tVal'),
+    scaleHint: document.getElementById('scaleHint'),
+  };
+
+  function syncSliders() {
+    els.speed.value = state.speedKmh;
+    els.radius.value = state.radiusM;
+    els.mass.value = state.massT;
+    els.scaleSel.value = state.scaleMode;
+  }
+
+  function refreshValueLabels() {
+    els.speedVal.textContent = P.formatSpeed(state.speedKmh);
+    els.radiusVal.textContent = P.formatRadius(state.radiusM);
+    els.massVal.textContent = P.formatMass(state.massT);
+  }
+
+  function updatePanel(p) {
+    els.aVal.textContent = P.formatAccel(p.accel);
+    els.fVal.textContent = P.formatForce(p.force);
+    els.tVal.textContent = P.formatPeriod(p.period);
+    els.scaleHint.textContent = state.scaleMode === 'auto'
+      ? '动画倍速：自动（每圈约 8 秒，当前 ×' + P.toSig(effectiveScale(), 3) + '）'
+      : '动画倍速：×' + state.scaleMode;
+  }
+
+  function setSpeed(v) {
+    state.speedKmh = v;
+    refreshValueLabels();
+  }
+
+  function setRadius(v) {
+    if (state.radiusM === v) return;
+    state.radiusM = v;
+    buildTrack(state.radiusM);
+    fitCameraToRadius(state.radiusM);
+    refreshValueLabels();
+  }
+
+  function setMass(v) {
+    state.massT = v;
+    refreshValueLabels();
+  }
+
+  els.speed.addEventListener('input', function () { setSpeed(Number(els.speed.value)); });
+  els.radius.addEventListener('input', function () { setRadius(Number(els.radius.value)); });
+  els.mass.addEventListener('input', function () { setMass(Number(els.mass.value)); });
+
+  els.playBtn.addEventListener('click', function () {
+    state.playing = !state.playing;
+    els.playBtn.textContent = state.playing ? '暂停' : '播放';
+  });
+
+  els.resetBtn.addEventListener('click', function () {
+    state.speedKmh = 72;
+    state.radiusM = 200;
+    state.massT = 100;
+    state.playing = true;
+    state.scaleMode = 'auto';
+    state.theta = Math.PI / 4;
+    lastTheta = state.theta;
+    els.playBtn.textContent = '暂停';
+    syncSliders();
+    refreshValueLabels();
+    setRadius(state.radiusM);
+  });
+
+  els.scaleSel.addEventListener('change', function () {
+    state.scaleMode = els.scaleSel.value;
+  });
+
   /* ================= 渲染循环 ================= */
   var last = performance.now();
   function animate(now) {
@@ -369,6 +453,7 @@
     last = now;
     var sim = updateSim(dt);
     updateArrows(sim.p, sim.theta);
+    updatePanel(sim.p);
     renderer.render(scene, camera);
   }
 
@@ -376,5 +461,7 @@
   buildTrack(state.radiusM);
   fitCameraToRadius(state.radiusM);
   buildTrain();
+  syncSliders();
+  refreshValueLabels();
   requestAnimationFrame(animate);
 })();
