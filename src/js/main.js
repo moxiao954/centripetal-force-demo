@@ -282,6 +282,62 @@
     return { p: p, theta: theta };
   }
 
+  /* ================= 受力箭头 ================= */
+  var ARROW_H = 2.2; // 箭头起点高度（车体中部）
+  var LIMITS = {
+    F_MIN: P.centripetalForce(P.kmhToMs(30), 1000, P.tToKg(50)),
+    F_MAX: P.centripetalForce(P.kmhToMs(360), 50, P.tToKg(2000)),
+    V_MIN: P.kmhToMs(30),
+    V_MAX: P.kmhToMs(360),
+  };
+
+  var forceArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 20, 0xe53935, 4, 1.2);
+  var velArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 20, 0x1e88e5, 4, 1.2);
+  scene.add(forceArrow);
+  scene.add(velArrow);
+
+  var forceLabel = makeLabel('');
+  var velLabel = makeLabel('');
+  scene.add(forceLabel);
+  scene.add(velLabel);
+
+  var _vRad = new THREE.Vector3();
+  var _vTan = new THREE.Vector3();
+  var _vBase = new THREE.Vector3();
+  var _vTmp = new THREE.Vector3();
+
+  function maxArrowLen(rM) {
+    return THREE.MathUtils.clamp(rM * 0.35, 15, 200);
+  }
+
+  function updateArrows(p, theta) {
+    _vRad.set(Math.cos(theta), 0, Math.sin(theta));
+    _vTan.set(-Math.sin(theta), 0, Math.cos(theta));
+    _vBase.set(_vRad.x * p.rM, ARROW_H, _vRad.z * p.rM);
+    var maxLen = maxArrowLen(p.rM);
+    var labelW = Math.max(10, p.rM * 0.16);
+
+    // 向心力：指向圆心（红色）
+    forceArrow.position.copy(_vBase);
+    forceArrow.setDirection(_vTmp.copy(_vRad).multiplyScalar(-1));
+    var fLen = Math.max(P.arrowLength(p.force, LIMITS.F_MIN, LIMITS.F_MAX, maxLen), 1.5);
+    forceArrow.setLength(fLen, fLen * 0.32, fLen * 0.12);
+    forceLabel.position.copy(_vTmp.copy(_vRad).multiplyScalar(-fLen + 4)).add(_vBase);
+    forceLabel.position.y = ARROW_H + 5;
+    setLabelScale(forceLabel, labelW);
+    setLabelText(forceLabel, '向心力 F = ' + P.formatForce(p.force));
+
+    // 速度：沿切线（蓝色）
+    velArrow.position.copy(_vBase);
+    velArrow.setDirection(_vTan);
+    var vLen = Math.max(P.arrowLength(p.vMs, LIMITS.V_MIN, LIMITS.V_MAX, maxLen), 1.5);
+    velArrow.setLength(vLen, vLen * 0.32, vLen * 0.12);
+    velLabel.position.copy(_vTmp.copy(_vTan).multiplyScalar(vLen + 4)).add(_vBase);
+    velLabel.position.y = ARROW_H + 5;
+    setLabelScale(velLabel, labelW);
+    setLabelText(velLabel, '速度 v = ' + P.formatSpeed(state.speedKmh));
+  }
+
   /* ================= 视角控制（拖动旋转 / 滚轮缩放） ================= */
   var dragging = false;
   var lastX = 0, lastY = 0;
@@ -311,7 +367,8 @@
     requestAnimationFrame(animate);
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    updateSim(dt);
+    var sim = updateSim(dt);
+    updateArrows(sim.p, sim.theta);
     renderer.render(scene, camera);
   }
 
