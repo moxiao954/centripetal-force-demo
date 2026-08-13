@@ -13,6 +13,10 @@ $html = $html.Replace('<script src="../vendor/three.min.js"></script>', "<script
 $html = $html.Replace('<script src="js/physics.js"></script>', "<script>`n$physics`n</script>")
 $html = $html.Replace('<script src="js/main.js"></script>', "<script>`n$main`n</script>")
 
+if ($html.Contains('<script src') -or $html.Contains('<link rel')) {
+  throw '内联替换失败：产物仍包含外部引用标签'
+}
+
 $out = Join-Path $root '向心力演示.html'
 [System.IO.File]::WriteAllText($out, $html, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "构建完成: $out ($([math]::Round((Get-Item $out).Length/1KB)) KB)"
