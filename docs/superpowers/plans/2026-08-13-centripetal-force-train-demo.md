@@ -166,7 +166,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; font-family: "Microsof
   font-size: 19px; line-height: 1.9; color: #222;
 }
 #formulas .big { font-size: 24px; font-weight: bold; color: #c62828; }
-#formulas .hint { font-size: 15px; color: #777; margin-top: 6px; }
+#formulas .hint { font-size: 18px; color: #777; margin-top: 6px; }
 ```
 
 - [ ] **Step 5: 创建占位 src/js/physics.js**
@@ -229,6 +229,10 @@ $html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>`n$css
 $html = $html.Replace('<script src="../vendor/three.min.js"></script>', "<script>`n$three`n</script>")
 $html = $html.Replace('<script src="js/physics.js"></script>', "<script>`n$physics`n</script>")
 $html = $html.Replace('<script src="js/main.js"></script>', "<script>`n$main`n</script>")
+
+if ($html.Contains('<script src') -or $html.Contains('<link rel')) {
+  throw '内联替换失败：产物仍包含外部引用标签'
+}
 
 $out = Join-Path $root '向心力演示.html'
 [System.IO.File]::WriteAllText($out, $html, (New-Object System.Text.UTF8Encoding($false)))
