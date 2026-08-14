@@ -317,7 +317,7 @@
   function drawForceDiagram(p, theta) {
     var w = diagramCanvas.width, h = diagramCanvas.height;
     var bank = state.bankDeg * Math.PI / 180;
-    var px = w / 2, py = h * 0.64; // 轨面中点
+    var px = w / 2, py = h * 0.64;
 
     dctx.clearRect(0, 0, w, h);
 
@@ -334,7 +334,6 @@
     dctx.translate(px, py);
     dctx.rotate(-bank);
 
-    // 轨面与枕木
     dctx.strokeStyle = '#7c8894';
     dctx.lineWidth = 4;
     dctx.beginPath();
@@ -348,7 +347,6 @@
     dctx.lineTo(85, 6);
     dctx.stroke();
 
-    // 火车截面（车体 + 车轮），底面贴轨
     var bw = 36, bh = 46;
     dctx.fillStyle = '#3a352f';
     dctx.fillRect(-bw / 2, -bh - 8, bw, bh);
@@ -360,7 +358,6 @@
     dctx.arc(bw / 2 - 7, -6, 6, 0, Math.PI * 2);
     dctx.fill();
 
-    // 质心（车体中心）的全局坐标
     var lx = 0, ly = -8 - bh / 2;
     var cmx = px + lx * Math.cos(-bank) - ly * Math.sin(-bank);
     var cmy = py + lx * Math.sin(-bank) + ly * Math.cos(-bank);
@@ -377,22 +374,51 @@
     dctx.fillStyle = '#666666';
     dctx.fillText('α', px + 24, py - (bank > 0.1 ? 8 : 4));
 
-    // 重力 G：竖直向下
-    drawArrow2D(cmx, cmy, 0, 52, '#555555', 9, 4);
-    // 支持力 N：垂直轨面（指向内侧上方，随倾角转动）
-    drawArrow2D(cmx, cmy, -Math.sin(bank) * 52, -Math.cos(bank) * 52, '#2e8b57', 9, 4);
-    // 向心力 F：水平指向弯道内侧，长度随 F 大小变化
-    var fLen = 26 + 40 * Math.sqrt(Math.min(1, Math.max(0, p.force / 6.6e7)));
-    drawArrow2D(cmx, cmy, -fLen, 0, '#e53935', 9, 4);
+    // 力箭头：按真实物理量比例，以 G 为基准
+    var gl = 36 + 22 * (p.mKg / 500000);             // 重力 ∝ m
+    var nl = gl / Math.cos(bank);                    // 支持力 = mg/cosα
+    var ratio = p.force / (p.mKg * P.G);             // F/(mg) = v²/(gr)
+    var comp = gl * Math.min(Math.tan(bank), 3.5);   // N 水平分量 = mg·tanα
+    var fl = gl * Math.min(ratio, 3.5);              // 向心力（显示钳位）
+
+    drawArrow2D(cmx, cmy, 0, gl, '#555555', 9, 4);                            // G 竖直向下
+    drawArrow2D(cmx, cmy, -Math.sin(bank) * nl, -Math.cos(bank) * nl, '#2e8b57', 9, 4); // N 垂直轨面
+    // N 的水平分量（绿色虚线）
+    dctx.save();
+    dctx.strokeStyle = '#2e8b57';
+    dctx.lineWidth = 2;
+    dctx.setLineDash([5, 4]);
+    dctx.beginPath();
+    dctx.moveTo(cmx, cmy);
+    dctx.lineTo(cmx - comp, cmy);
+    dctx.stroke();
+    dctx.restore();
+    drawArrow2D(cmx, cmy, -fl, 0, '#e53935', 9, 4);                           // F 水平指向内侧
+    // 差额段（橙色）：|F − N 水平分量|
+    if (Math.abs(fl - comp) > 2) {
+      var ds = cmx - Math.min(fl, comp);
+      var de = cmx - Math.max(fl, comp);
+      drawArrow2D(ds, cmy, de - ds, 0, '#e65100', 7, 3);
+    }
 
     // 标注
-    dctx.font = 'bold 18px "Microsoft YaHei", "PingFang SC", sans-serif';
     dctx.fillStyle = '#555555';
-    dctx.fillText('G', cmx + 6, cmy + 48);
+    dctx.fillText('G', cmx + 6, cmy + gl * 0.85);
     dctx.fillStyle = '#2e8b57';
-    dctx.fillText('N', cmx - Math.sin(bank) * 62, cmy - Math.cos(bank) * 62 + 6);
+    dctx.fillText('N', cmx - Math.sin(bank) * (nl + 10), cmy - Math.cos(bank) * (nl + 10) + 6);
     dctx.fillStyle = '#e53935';
-    dctx.fillText('F', cmx - fLen - 20, cmy + 6);
+    dctx.fillText('F', cmx - fl - 22, cmy + 6);
+
+    // 平衡状态
+    var tanA = Math.tan(bank);
+    var status, scolor;
+    if (ratio > tanA * 1.05) { status = '倾角不足，需轮缘侧向力'; scolor = '#e65100'; }
+    else if (ratio < tanA * 0.95) { status = '倾角过大'; scolor = '#e65100'; }
+    else { status = '倾角合适（平衡）'; scolor = '#2e8b57'; }
+    dctx.fillStyle = scolor;
+    dctx.textAlign = 'left';
+    dctx.fillText(status, 12, 24);
+    dctx.textAlign = 'start';
   }
 
   /* ================= 视角控制（拖动旋转 / 滚轮缩放） ================= */
@@ -435,6 +461,8 @@
     fVal: document.getElementById('fVal'),
     tVal: document.getElementById('tVal'),
     scaleHint: document.getElementById('scaleHint'),
+    idealBankVal: document.getElementById('idealBankVal'),
+    balancedVVal: document.getElementById('balancedVVal'),
   };
 
   function syncSliders() {
@@ -456,6 +484,8 @@
     els.aVal.textContent = P.formatAccel(p.accel);
     els.fVal.textContent = P.formatForce(p.force);
     els.tVal.textContent = P.formatPeriod(p.period);
+    els.idealBankVal.textContent = P.formatAngleDeg(P.idealBankAngle(p.vMs, p.rM)) + '（当前 α = ' + state.bankDeg + '°）';
+    els.balancedVVal.textContent = P.formatSpeed(P.msToKmh(P.balancedSpeed(p.rM, state.bankDeg * Math.PI / 180)));
     els.scaleHint.textContent = '动画倍速：×' + state.scaleMode;
   }
 
