@@ -37,19 +37,19 @@
       </label>
     </div>
 
+  </div>
+
+  <div id="forcePanel">
+    <h2>受力分析 · 数据</h2>
+    <canvas id="forceDiagram" width="280" height="280"></canvas>
+    <p class="legend"><span class="dot f">F</span> 向心力（指向圆心）</p>
+    <p class="legend"><span class="dot v">v</span> 速度（沿切线）</p>
     <div id="formulas">
       <p>向心加速度 a = v²/r = <span class="big" id="aVal">–</span></p>
       <p>向心力 F = mv²/r = <span class="big" id="fVal">–</span></p>
       <p>周期 T = 2πr/v = <span id="tVal">–</span></p>
       <p class="hint" id="scaleHint"></p>
     </div>
-  </div>
-
-  <div id="forcePanel">
-    <h2>受力分析</h2>
-    <canvas id="forceDiagram" width="280" height="280"></canvas>
-    <p class="legend"><span class="dot f">F</span> 向心力（指向圆心）</p>
-    <p class="legend"><span class="dot v">v</span> 速度（沿切线）</p>
   </div>
 
   <script src="../vendor/three.min.js"></script>
