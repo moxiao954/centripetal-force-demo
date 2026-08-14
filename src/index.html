@@ -21,7 +21,7 @@
     </div>
     <div class="control">
       <label for="bank">轨道倾角 α <span id="bankVal">10°</span></label>
-      <input type="range" id="bank" min="0" max="30" step="1" value="10">
+      <input type="range" id="bank" min="0" max="60" step="1" value="10">
     </div>
     <div class="control">
       <label for="mass">列车质量 m <span id="massVal">150 t</span></label>
@@ -53,6 +53,8 @@
       <p>向心力 F = mv²/r = <span class="big" id="fVal">–</span></p>
       <p>向心加速度 a = v²/r = <span class="big" id="aVal">–</span></p>
       <p>周期 T = 2πr/v = <span id="tVal">–</span></p>
+      <p>理想倾角 α₀ = arctan(v²/gr) = <span id="idealBankVal">–</span></p>
+      <p>平衡速度 v₀ = √(gr·tanα) = <span id="balancedVVal">–</span></p>
       <p class="hint" id="scaleHint"></p>
     </div>
   </div>
