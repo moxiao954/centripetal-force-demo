@@ -53,3 +53,5 @@ html, body { width: 100%; height: 100%; overflow: hidden; font-family: "Microsof
 #forcePanel .legend .dot.f { color: #e53935; }
 #forcePanel .legend .dot.v { color: #1e88e5; }
 #forcePanel #formulas { margin-top: 10px; text-align: left; }
+#forcePanel .legend .dot.n { color: #2e8b57; }
+#forcePanel .legend .dot.g { color: #555555; }
