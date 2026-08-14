@@ -8,6 +8,7 @@
     speedKmh: 72,
     radiusM: 40,
     massT: 150,
+    bankDeg: 10,
     playing: true,
     scaleMode: 'auto', // 'auto' | '1' | '5' | '20'
     theta: Math.PI / 4,
@@ -210,7 +211,7 @@
     // 机车（车头朝 +Z）
     var superGroup = new THREE.Group();
     superGroup.position.y = RAIL_TOP;
-    superGroup.scale.set(2.5, 1, 2.5); // 火车放大 2.5 倍（y 不变，保持贴轨）
+    superGroup.scale.set(2.5, 2.5, 2.5); // 火车等比例放大 2.5 倍
     trainGroup.add(superGroup);
 
     var boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 5.2, 12), dark);
@@ -246,7 +247,7 @@
     // 车厢（车头后方，沿同一圆周）
     var cSuper = new THREE.Group();
     cSuper.position.y = RAIL_TOP;
-    cSuper.scale.set(2.5, 1, 2.5); // 车厢放大 2.5 倍
+    cSuper.scale.set(2.5, 2.5, 2.5); // 车厢等比例放大 2.5 倍
     carriageGroup.add(cSuper);
 
     var cBody = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.3, 5.6), red);
@@ -290,7 +291,7 @@
     return { p: p, theta: theta };
   }
 
-  /* ================= 受力分析浮页（2D 俯视示意图） ================= */
+  /* ================= 受力分析浮页（火车截面示意图） ================= */
   var diagramCanvas = document.getElementById('forceDiagram');
   var dctx = diagramCanvas.getContext('2d');
 
@@ -316,44 +317,83 @@
 
   function drawForceDiagram(p, theta) {
     var w = diagramCanvas.width, h = diagramCanvas.height;
-    var cx = w / 2, cy = h / 2;
-    var R = Math.min(w, h) * 0.36;
-    var tx = cx + Math.cos(theta) * R;
-    var ty = cy + Math.sin(theta) * R;
+    var bank = state.bankDeg * Math.PI / 180;
+    var px = w / 2, py = h * 0.64; // 轨面中点
 
     dctx.clearRect(0, 0, w, h);
 
-    // 轨道圆
+    // 地面
+    dctx.strokeStyle = '#8fbc6a';
+    dctx.lineWidth = 6;
     dctx.beginPath();
-    dctx.arc(cx, cy, R, 0, Math.PI * 2);
-    dctx.strokeStyle = '#7c8894';
-    dctx.lineWidth = 3;
+    dctx.moveTo(px - 125, py + 40);
+    dctx.lineTo(px + 125, py + 40);
     dctx.stroke();
-    // 圆心
+
+    // 旋转坐标系：轨面为局部 x 轴，右端为弯道外侧并抬高 bank
+    dctx.save();
+    dctx.translate(px, py);
+    dctx.rotate(-bank);
+
+    // 轨面与枕木
+    dctx.strokeStyle = '#7c8894';
+    dctx.lineWidth = 4;
     dctx.beginPath();
-    dctx.arc(cx, cy, 3, 0, Math.PI * 2);
-    dctx.fillStyle = '#555555';
+    dctx.moveTo(-95, 0);
+    dctx.lineTo(95, 0);
+    dctx.stroke();
+    dctx.strokeStyle = '#a5906e';
+    dctx.lineWidth = 3;
+    dctx.beginPath();
+    dctx.moveTo(-85, 6);
+    dctx.lineTo(85, 6);
+    dctx.stroke();
+
+    // 火车截面（车体 + 车轮），底面贴轨
+    var bw = 36, bh = 46;
+    dctx.fillStyle = '#3a352f';
+    dctx.fillRect(-bw / 2, -bh - 8, bw, bh);
+    dctx.fillStyle = '#8c2f2f';
+    dctx.fillRect(-bw / 2 + 3, -bh - 2, bw - 6, 6);
+    dctx.fillStyle = '#1f1d1b';
+    dctx.beginPath();
+    dctx.arc(-bw / 2 + 7, -6, 6, 0, Math.PI * 2);
+    dctx.arc(bw / 2 - 7, -6, 6, 0, Math.PI * 2);
     dctx.fill();
 
-    // 火车（矩形，长轴沿切线）
-    dctx.save();
-    dctx.translate(tx, ty);
-    dctx.rotate(Math.atan2(Math.cos(theta), -Math.sin(theta)));
-    dctx.fillStyle = '#3a352f';
-    dctx.fillRect(-15, -7, 30, 14);
+    // 质心（车体中心）的全局坐标
+    var lx = 0, ly = -8 - bh / 2;
+    var cmx = px + lx * Math.cos(-bank) - ly * Math.sin(-bank);
+    var cmy = py + lx * Math.sin(-bank) + ly * Math.cos(-bank);
+
     dctx.restore();
 
-    // 向心力：从火车指向圆心（红色）
-    drawArrow2D(tx, ty, (cx - tx) * 0.7, (cy - ty) * 0.7, '#e53935', 9, 4);
-    // 速度：沿切线（蓝色）
-    drawArrow2D(tx, ty, -Math.sin(theta) * 44, Math.cos(theta) * 44, '#1e88e5', 9, 4);
+    // 倾角指示弧
+    dctx.strokeStyle = '#999999';
+    dctx.lineWidth = 2;
+    dctx.beginPath();
+    dctx.arc(px, py, 30, -bank, 0);
+    dctx.stroke();
+    dctx.font = 'bold 18px "Microsoft YaHei", "PingFang SC", sans-serif';
+    dctx.fillStyle = '#666666';
+    dctx.fillText('α', px + 24, py - (bank > 0.1 ? 8 : 4));
+
+    // 重力 G：竖直向下
+    drawArrow2D(cmx, cmy, 0, 52, '#555555', 9, 4);
+    // 支持力 N：垂直轨面（指向内侧上方，随倾角转动）
+    drawArrow2D(cmx, cmy, -Math.sin(bank) * 52, -Math.cos(bank) * 52, '#2e8b57', 9, 4);
+    // 向心力 F：水平指向弯道内侧，长度随 F 大小变化
+    var fLen = 26 + 40 * Math.sqrt(Math.min(1, Math.max(0, p.force / 6.6e7)));
+    drawArrow2D(cmx, cmy, -fLen, 0, '#e53935', 9, 4);
 
     // 标注
     dctx.font = 'bold 18px "Microsoft YaHei", "PingFang SC", sans-serif';
+    dctx.fillStyle = '#555555';
+    dctx.fillText('G', cmx + 6, cmy + 48);
+    dctx.fillStyle = '#2e8b57';
+    dctx.fillText('N', cmx - Math.sin(bank) * 62, cmy - Math.cos(bank) * 62 + 6);
     dctx.fillStyle = '#e53935';
-    dctx.fillText('F', cx + (tx - cx) * 0.35 - 6, cy + (ty - cy) * 0.35 - 8);
-    dctx.fillStyle = '#1e88e5';
-    dctx.fillText('v', tx - Math.sin(theta) * 54, ty + Math.cos(theta) * 54 - 8);
+    dctx.fillText('F', cmx - fLen - 20, cmy + 6);
   }
 
   /* ================= 视角控制（拖动旋转 / 滚轮缩放） ================= */
@@ -384,6 +424,8 @@
     speed: document.getElementById('speed'),
     radius: document.getElementById('radius'),
     mass: document.getElementById('mass'),
+    bank: document.getElementById('bank'),
+    bankVal: document.getElementById('bankVal'),
     speedVal: document.getElementById('speedVal'),
     radiusVal: document.getElementById('radiusVal'),
     massVal: document.getElementById('massVal'),
@@ -400,6 +442,7 @@
     els.speed.value = state.speedKmh;
     els.radius.value = state.radiusM;
     els.mass.value = state.massT;
+    els.bank.value = state.bankDeg;
     els.scaleSel.value = state.scaleMode;
   }
 
@@ -407,6 +450,7 @@
     els.speedVal.textContent = P.formatSpeed(state.speedKmh);
     els.radiusVal.textContent = P.formatRadius(state.radiusM);
     els.massVal.textContent = P.formatMass(state.massT);
+    els.bankVal.textContent = state.bankDeg + '°';
   }
 
   function updatePanel(p) {
@@ -439,6 +483,10 @@
   els.speed.addEventListener('input', function () { setSpeed(Number(els.speed.value)); });
   els.radius.addEventListener('input', function () { setRadius(Number(els.radius.value)); });
   els.mass.addEventListener('input', function () { setMass(Number(els.mass.value)); });
+  els.bank.addEventListener('input', function () {
+    state.bankDeg = Number(els.bank.value);
+    refreshValueLabels();
+  });
 
   els.playBtn.addEventListener('click', function () {
     state.playing = !state.playing;
@@ -449,6 +497,7 @@
     state.speedKmh = 72;
     state.radiusM = 40;
     state.massT = 150;
+    state.bankDeg = 10;
     state.playing = true;
     state.scaleMode = 'auto';
     state.theta = Math.PI / 4;
