@@ -6,8 +6,8 @@
   /* ================= 状态与物理 ================= */
   var state = {
     speedKmh: 72,
-    radiusM: 60,
-    massT: 100,
+    radiusM: 40,
+    massT: 150,
     playing: true,
     scaleMode: 'auto', // 'auto' | '1' | '5' | '20'
     theta: Math.PI / 4,
@@ -185,7 +185,7 @@
   var RAIL_TOP = 0.44; // 钢轨顶面高度（米）
   var wheels = [];          // { spin: Group, radius: number }
   var carriageWheels = [];
-  var CARRIAGE_ARC_OFFSET = 17; // 车厢中心与车头中心沿轨道的弧长（米）
+  var CARRIAGE_ARC_OFFSET = 21; // 车厢中心与车头中心沿轨道的弧长（米）
 
   function buildTrain() {
     var dark = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.6, flatShading: true });
@@ -210,7 +210,7 @@
     // 机车（车头朝 +Z）
     var superGroup = new THREE.Group();
     superGroup.position.y = RAIL_TOP;
-    superGroup.scale.set(2, 1, 2); // 火车放大 2 倍（y 不变，保持贴轨）
+    superGroup.scale.set(2.5, 1, 2.5); // 火车放大 2.5 倍（y 不变，保持贴轨）
     trainGroup.add(superGroup);
 
     var boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 5.2, 12), dark);
@@ -246,7 +246,7 @@
     // 车厢（车头后方，沿同一圆周）
     var cSuper = new THREE.Group();
     cSuper.position.y = RAIL_TOP;
-    cSuper.scale.set(2, 1, 2); // 车厢放大 2 倍
+    cSuper.scale.set(2.5, 1, 2.5); // 车厢放大 2.5 倍
     carriageGroup.add(cSuper);
 
     var cBody = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.3, 5.6), red);
@@ -447,8 +447,8 @@
 
   els.resetBtn.addEventListener('click', function () {
     state.speedKmh = 72;
-    state.radiusM = 60;
-    state.massT = 100;
+    state.radiusM = 40;
+    state.massT = 150;
     state.playing = true;
     state.scaleMode = 'auto';
     state.theta = Math.PI / 4;
