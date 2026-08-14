@@ -60,16 +60,20 @@
 把：
 
 ```html
+          <option value="1">1×</option>
           <option value="2" selected>2×</option>
+          <option value="5">5×</option>
+          <option value="20">20×</option>
 ```
 
 替换为：
 
 ```html
+          <option value="1">1×</option>
+          <option value="2">2×</option>
           <option value="5" selected>5×</option>
+          <option value="20">20×</option>
 ```
-
-（保持选项集 1×/2×/5×/20× 不变，仅改变 selected。）
 
 - [ ] **Step 4: 验证**
 
