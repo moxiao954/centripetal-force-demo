@@ -20,7 +20,7 @@
 
 ---
 
-### Task A: 浮页标记与样式、半径滑块参数
+### Task 1: 浮页标记与样式、半径滑块参数
 
 **Files:**
 - Modify: `D:\Projects\3d\src\index.html`
@@ -103,13 +103,13 @@ git commit -m "feat: 受力分析浮页与半径滑块参数(20-150m)"
 
 ---
 
-### Task B: 场景与浮页逻辑（main.js 8 处精确修改）
+### Task 2: 场景与浮页逻辑（main.js 8 处精确修改）
 
 **Files:**
 - Modify: `D:\Projects\3d\src\js\main.js`
 
 **Interfaces:**
-- Consumes: Task A 的 `#forceDiagram` canvas；`window.Physics`。
+- Consumes: Task 1 的 `#forceDiagram` canvas；`window.Physics`。
 - Produces: `drawForceDiagram(p, theta)`、`drawArrow2D(x0, y0, dx, dy, color, head, lw)`；删除 `updateArrows`/`LIMITS`/`ARROW_H`/`maxArrowLen`/`forceArrow`/`velArrow`/`forceLabel`/`velLabel` 及 3D 箭头渲染。
 
 操作方式：先 read 全文，逐个确认锚点唯一，再按顺序应用 8 处编辑。锚点逐字符匹配（含缩进与注释）。
@@ -394,7 +394,7 @@ git commit -m "feat: 半径20-150m、火车放大1.5倍、受力分析移至右�
 
 ---
 
-### Task C: 打包与验收
+### Task 3: 打包与验收
 
 **Files:**
 - Regenerate: `D:\Projects\3d\向心力演示.html`
@@ -443,7 +443,7 @@ git commit -m "chore: V2 打包最终单文件交付物"
 
 ## Self-Review 记录（写作时已完成）
 
-- Spec V2 修订 5 条 → Task A（第 1、3 条 UI 部分）、Task B（第 1、2、3、4 条）、Task C（打包与验收）。
+- Spec V2 修订 5 条 → Task 1（第 1、3 条 UI 部分）、Task 2（第 1、2、3、4 条）、Task 3（打包与验收）。
 - 占位符扫描：无 TBD/TODO。
-- 类型一致性：`drawForceDiagram(p, theta)` 签名在 Task B 定义与调用一致；`#forceDiagram` id 在 Task A 定义、Task B 引用一致。
+- 类型一致性：`drawForceDiagram(p, theta)` 签名在 Task 2 定义与调用一致；`#forceDiagram` id 在 Task 1 定义、Task 2 引用一致。
 - 已知取舍（AGENTS.md 约定，不再纠结）：火车 x/z 缩放使车轮横向与轨距略偏、椭圆轮廓不可见级；浮页示意箭头为固定长度（数值由公式卡承担）。
