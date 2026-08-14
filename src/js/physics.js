@@ -23,6 +23,20 @@
   function centripetalForce(vMs, rM, mKg) { return (mKg * vMs * vMs) / rM; } // N
   function period(vMs, rM) { return (2 * Math.PI * rM) / vMs; } // s
 
+  /* ---------- 倾角耦合（理想超高） ---------- */
+  function idealBankAngle(vMs, rM) {
+    return Math.atan((vMs * vMs) / (G * rM));
+  }
+  function balancedSpeed(rM, bankRad) {
+    return Math.sqrt(G * rM * Math.tan(bankRad));
+  }
+  function lateralDelta(vMs, rM, mKg, bankRad) {
+    return (mKg * vMs * vMs) / rM - mKg * G * Math.tan(bankRad);
+  }
+  function formatAngleDeg(rad) {
+    return toSig(rad * 180 / Math.PI, 3) + '°';
+  }
+
   /* ---------- 动画倍速 ----------
    * 真实周期约 3s ~ 12min，自动倍速使画面每圈约 8 秒 */
   var AUTO_TARGET_LAP = 8;
@@ -84,6 +98,8 @@
     centripetalAccel: centripetalAccel,
     centripetalForce: centripetalForce,
     period: period,
+    idealBankAngle: idealBankAngle, balancedSpeed: balancedSpeed,
+    lateralDelta: lateralDelta, formatAngleDeg: formatAngleDeg,
     autoTimeScale: autoTimeScale,
     arrowLength: arrowLength,
     toSig: toSig,

@@ -52,3 +52,11 @@ test('数字格式化', () => {
   assert.equal(Physics.formatAccel(200), '200.00 m/s² (20.4 g)');
   assert.equal(Physics.formatPeriod(62.83185), '62.8 s');
 });
+
+test('倾角耦合关系（理想倾角/平衡速度/差额）', () => {
+  approx(Physics.idealBankAngle(20, 40), 0.7955, 1e-4);   // atan(400/392) = 0.795499（G=9.8）
+  approx(Physics.balancedSpeed(40, 10 * Math.PI / 180), 8.3136, 1e-3);
+  approx(Physics.lateralDelta(20, 40, 150000, 10 * Math.PI / 180), 1240800, 100);
+  assert.equal(Physics.formatAngleDeg(10 * Math.PI / 180), '10°');
+  assert.equal(Physics.formatAngleDeg(0.79529), '45.6°');
+});
