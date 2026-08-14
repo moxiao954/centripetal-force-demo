@@ -6,7 +6,7 @@
   /* ================= 状态与物理 ================= */
   var state = {
     speedKmh: 72,
-    radiusM: 200,
+    radiusM: 60,
     massT: 100,
     playing: true,
     scaleMode: 'auto', // 'auto' | '1' | '5' | '20'
@@ -55,7 +55,7 @@
   }
 
   function fitCameraToRadius(rM) {
-    orbit.dist = THREE.MathUtils.clamp(rM * 2.4 + 260, 420, 2600);
+    orbit.dist = THREE.MathUtils.clamp(rM * 2.2 + 60, 100, 800);
     applyCamera();
   }
 
@@ -185,7 +185,7 @@
   var RAIL_TOP = 0.44; // 钢轨顶面高度（米）
   var wheels = [];          // { spin: Group, radius: number }
   var carriageWheels = [];
-  var CARRIAGE_ARC_OFFSET = 8.5; // 车厢中心与车头中心沿轨道的弧长（米）
+  var CARRIAGE_ARC_OFFSET = 13; // 车厢中心与车头中心沿轨道的弧长（米）
 
   function buildTrain() {
     var dark = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.6, flatShading: true });
@@ -210,6 +210,7 @@
     // 机车（车头朝 +Z）
     var superGroup = new THREE.Group();
     superGroup.position.y = RAIL_TOP;
+    superGroup.scale.set(1.5, 1, 1.5); // 火车放大 1.5 倍（y 不变，保持贴轨）
     trainGroup.add(superGroup);
 
     var boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 5.2, 12), dark);
@@ -245,6 +246,7 @@
     // 车厢（车头后方，沿同一圆周）
     var cSuper = new THREE.Group();
     cSuper.position.y = RAIL_TOP;
+    cSuper.scale.set(1.5, 1, 1.5); // 车厢放大 1.5 倍
     carriageGroup.add(cSuper);
 
     var cBody = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.3, 5.6), red);
@@ -288,60 +290,70 @@
     return { p: p, theta: theta };
   }
 
-  /* ================= 受力箭头 ================= */
-  var ARROW_H = 2.2; // 箭头起点高度（车体中部）
-  var LIMITS = {
-    F_MIN: P.centripetalForce(P.kmhToMs(30), 1000, P.tToKg(50)),
-    F_MAX: P.centripetalForce(P.kmhToMs(360), 50, P.tToKg(2000)),
-    V_MIN: P.kmhToMs(30),
-    V_MAX: P.kmhToMs(360),
-  };
+  /* ================= 受力分析浮页（2D 俯视示意图） ================= */
+  var diagramCanvas = document.getElementById('forceDiagram');
+  var dctx = diagramCanvas.getContext('2d');
 
-  var forceArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 20, 0xe53935, 4, 1.2);
-  var velArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 20, 0x1e88e5, 4, 1.2);
-  scene.add(forceArrow);
-  scene.add(velArrow);
-
-  var forceLabel = makeLabel('');
-  var velLabel = makeLabel('');
-  scene.add(forceLabel);
-  scene.add(velLabel);
-
-  var _vRad = new THREE.Vector3();
-  var _vTan = new THREE.Vector3();
-  var _vBase = new THREE.Vector3();
-  var _vTmp = new THREE.Vector3();
-
-  function maxArrowLen(rM) {
-    return THREE.MathUtils.clamp(rM * 0.35, 15, 200);
+  function drawArrow2D(x0, y0, dx, dy, color, head, lw) {
+    var len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    var ux = dx / len, uy = dy / len;
+    var x1 = x0 + dx, y1 = y0 + dy;
+    dctx.strokeStyle = color;
+    dctx.fillStyle = color;
+    dctx.lineWidth = lw;
+    dctx.beginPath();
+    dctx.moveTo(x0, y0);
+    dctx.lineTo(x1, y1);
+    dctx.stroke();
+    dctx.beginPath();
+    dctx.moveTo(x1 + ux * head, y1 + uy * head);
+    dctx.lineTo(x1 - uy * head * 0.45, y1 + ux * head * 0.45);
+    dctx.lineTo(x1 + uy * head * 0.45, y1 - ux * head * 0.45);
+    dctx.closePath();
+    dctx.fill();
   }
 
-  function updateArrows(p, theta) {
-    _vRad.set(Math.cos(theta), 0, Math.sin(theta));
-    _vTan.set(-Math.sin(theta), 0, Math.cos(theta));
-    _vBase.set(_vRad.x * p.rM, ARROW_H, _vRad.z * p.rM);
-    var maxLen = maxArrowLen(p.rM);
-    var labelW = Math.max(10, p.rM * 0.16);
+  function drawForceDiagram(p, theta) {
+    var w = diagramCanvas.width, h = diagramCanvas.height;
+    var cx = w / 2, cy = h / 2;
+    var R = Math.min(w, h) * 0.36;
+    var tx = cx + Math.cos(theta) * R;
+    var ty = cy + Math.sin(theta) * R;
 
-    // 向心力：指向圆心（红色）
-    forceArrow.position.copy(_vBase);
-    forceArrow.setDirection(_vTmp.copy(_vRad).multiplyScalar(-1));
-    var fLen = Math.max(P.arrowLength(p.force, LIMITS.F_MIN, LIMITS.F_MAX, maxLen), maxLen * 0.15);
-    forceArrow.setLength(fLen, fLen * 0.32, fLen * 0.12);
-    forceLabel.position.copy(_vTmp.copy(_vRad).multiplyScalar(-(fLen + 4))).add(_vBase);
-    forceLabel.position.y = ARROW_H + 5;
-    setLabelScale(forceLabel, labelW);
-    setLabelText(forceLabel, '向心力 F = ' + P.formatForce(p.force));
+    dctx.clearRect(0, 0, w, h);
 
+    // 轨道圆
+    dctx.beginPath();
+    dctx.arc(cx, cy, R, 0, Math.PI * 2);
+    dctx.strokeStyle = '#7c8894';
+    dctx.lineWidth = 3;
+    dctx.stroke();
+    // 圆心
+    dctx.beginPath();
+    dctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    dctx.fillStyle = '#555555';
+    dctx.fill();
+
+    // 火车（矩形，长轴沿切线）
+    dctx.save();
+    dctx.translate(tx, ty);
+    dctx.rotate(Math.atan2(Math.cos(theta), -Math.sin(theta)));
+    dctx.fillStyle = '#3a352f';
+    dctx.fillRect(-15, -7, 30, 14);
+    dctx.restore();
+
+    // 向心力：从火车指向圆心（红色）
+    drawArrow2D(tx, ty, (cx - tx) * 0.7, (cy - ty) * 0.7, '#e53935', 9, 4);
     // 速度：沿切线（蓝色）
-    velArrow.position.copy(_vBase);
-    velArrow.setDirection(_vTan);
-    var vLen = Math.max(P.arrowLength(p.vMs, LIMITS.V_MIN, LIMITS.V_MAX, maxLen), maxLen * 0.15);
-    velArrow.setLength(vLen, vLen * 0.32, vLen * 0.12);
-    velLabel.position.copy(_vTmp.copy(_vTan).multiplyScalar(vLen + 4)).add(_vBase);
-    velLabel.position.y = ARROW_H + 5;
-    setLabelScale(velLabel, labelW);
-    setLabelText(velLabel, '速度 v = ' + P.formatSpeed(state.speedKmh));
+    drawArrow2D(tx, ty, -Math.sin(theta) * 44, Math.cos(theta) * 44, '#1e88e5', 9, 4);
+
+    // 标注
+    dctx.font = 'bold 18px "Microsoft YaHei", "PingFang SC", sans-serif';
+    dctx.fillStyle = '#e53935';
+    dctx.fillText('F', cx + (tx - cx) * 0.35 - 6, cy + (ty - cy) * 0.35 - 8);
+    dctx.fillStyle = '#1e88e5';
+    dctx.fillText('v', tx - Math.sin(theta) * 54, ty + Math.cos(theta) * 54 - 8);
   }
 
   /* ================= 视角控制（拖动旋转 / 滚轮缩放） ================= */
@@ -363,7 +375,7 @@
   renderer.domElement.addEventListener('pointercancel', function () { dragging = false; });
   renderer.domElement.addEventListener('wheel', function (e) {
     e.preventDefault();
-    orbit.dist = THREE.MathUtils.clamp(orbit.dist * Math.exp(e.deltaY * 0.001), 120, 6000);
+    orbit.dist = THREE.MathUtils.clamp(orbit.dist * Math.exp(e.deltaY * 0.001), 60, 2000);
     applyCamera();
   }, { passive: false });
 
@@ -435,7 +447,7 @@
 
   els.resetBtn.addEventListener('click', function () {
     state.speedKmh = 72;
-    state.radiusM = 200;
+    state.radiusM = 60;
     state.massT = 100;
     state.playing = true;
     state.scaleMode = 'auto';
@@ -459,7 +471,7 @@
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     var sim = updateSim(dt);
-    updateArrows(sim.p, sim.theta);
+    drawForceDiagram(sim.p, sim.theta);
     updatePanel(sim.p);
     renderer.render(scene, camera);
   }
