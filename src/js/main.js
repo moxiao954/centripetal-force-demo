@@ -10,7 +10,7 @@
     massT: 150,
     bankDeg: 10,
     playing: true,
-    scaleMode: 'auto', // 'auto' | '1' | '5' | '20'
+    scaleMode: '2', // '1' | '2' | '5' | '20'
     theta: Math.PI / 4,
   };
 
@@ -28,7 +28,6 @@
   }
 
   function effectiveScale() {
-    if (state.scaleMode === 'auto') return P.autoTimeScale(physics().period);
     return Number(state.scaleMode);
   }
 
@@ -457,9 +456,7 @@
     els.aVal.textContent = P.formatAccel(p.accel);
     els.fVal.textContent = P.formatForce(p.force);
     els.tVal.textContent = P.formatPeriod(p.period);
-    els.scaleHint.textContent = state.scaleMode === 'auto'
-      ? '动画倍速：自动（每圈约 8 秒，当前 ×' + P.toSig(effectiveScale(), 3) + '）'
-      : '动画倍速：×' + state.scaleMode;
+    els.scaleHint.textContent = '动画倍速：×' + state.scaleMode;
   }
 
   function setSpeed(v) {
@@ -499,7 +496,7 @@
     state.massT = 150;
     state.bankDeg = 10;
     state.playing = true;
-    state.scaleMode = 'auto';
+    state.scaleMode = '2';
     state.theta = Math.PI / 4;
     lastTheta = state.theta;
     els.playBtn.textContent = '暂停';
