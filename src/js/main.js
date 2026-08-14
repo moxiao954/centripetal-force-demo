@@ -5,12 +5,12 @@
 
   /* ================= 状态与物理 ================= */
   var state = {
-    speedKmh: 72,
+    speedKmh: 30,
     radiusM: 40,
     massT: 150,
     bankDeg: 10,
     playing: true,
-    scaleMode: '2', // '1' | '2' | '5' | '20'
+    scaleMode: '5', // '1' | '2' | '5' | '20'
     theta: Math.PI / 4,
   };
 
@@ -378,8 +378,8 @@
     var gl = 36 + 22 * (p.mKg / 500000);             // 重力 ∝ m
     var nl = gl / Math.cos(bank);                    // 支持力 = mg/cosα
     var ratio = p.force / (p.mKg * P.G);             // F/(mg) = v²/(gr)
-    var comp = gl * Math.min(Math.tan(bank), 3.5);   // N 水平分量 = mg·tanα
-    var fl = gl * Math.min(ratio, 3.5);              // 向心力（显示钳位）
+    var comp = gl * Math.min(Math.tan(bank) * 4, 3.5); // N 水平分量（×4 示意放大）
+    var fl = gl * Math.min(ratio * 4, 3.5);            // 向心力（×4 示意放大）
 
     drawArrow2D(cmx, cmy, 0, gl, '#555555', 9, 4);                            // G 竖直向下
     drawArrow2D(cmx, cmy, -Math.sin(bank) * nl, -Math.cos(bank) * nl, '#2e8b57', 9, 4); // N 垂直轨面
@@ -412,9 +412,9 @@
     // 平衡状态
     var tanA = Math.tan(bank);
     var status, scolor;
-    if (ratio > tanA * 1.05) { status = '倾角不足，需轮缘侧向力'; scolor = '#e65100'; }
-    else if (ratio < tanA * 0.95) { status = '倾角过大'; scolor = '#e65100'; }
-    else { status = '倾角合适（平衡）'; scolor = '#2e8b57'; }
+    if (ratio > tanA * 1.2) { status = '倾角不足，需轮缘侧向力'; scolor = '#e65100'; }
+    else if (ratio < tanA * 0.8) { status = '倾角过大'; scolor = '#e65100'; }
+    else { status = '倾角合适（有余量）'; scolor = '#2e8b57'; }
     dctx.fillStyle = scolor;
     dctx.textAlign = 'left';
     dctx.fillText(status, 12, 24);
@@ -521,12 +521,12 @@
   });
 
   els.resetBtn.addEventListener('click', function () {
-    state.speedKmh = 72;
+    state.speedKmh = 30;
     state.radiusM = 40;
     state.massT = 150;
     state.bankDeg = 10;
     state.playing = true;
-    state.scaleMode = '2';
+    state.scaleMode = '5';
     state.theta = Math.PI / 4;
     lastTheta = state.theta;
     els.playBtn.textContent = '暂停';
